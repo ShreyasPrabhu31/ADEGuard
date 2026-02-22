@@ -1,0 +1,7 @@
+{
+  "num_documents": 7830,
+  "embedding_model": "all-MiniLM-L6-v2",
+  "embedding_dimension": 384,
+  "index_type": "FAISS IndexFlatL2 (exact L2 distance)",
+  "total_vectors": 7830
+}
