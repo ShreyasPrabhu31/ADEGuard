@@ -1,12 +1,22 @@
+"""Vector-only RAG: FAISS retrieval + local generation through the Ollama CLI."""
+
+import logging
 import subprocess
 from pathlib import Path
-import logging
-from typing import List, Dict, Any
+from typing import Any, Dict, List
 
 import faiss
 import numpy as np
 import pandas as pd
+import torch
 from sentence_transformers import SentenceTransformer
+
+from adeguard.config import (
+    EMBEDDING_MODEL,
+    FAISS_INDEX_PATH,
+    METADATA_PARQUET_PATH,
+    OLLAMA_RAG_MODEL,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -15,10 +25,10 @@ logger = logging.getLogger(__name__)
 class OllamaRAG:
     def __init__(
         self,
-        index_path: str = "data/vaers_faiss.index",
-        metadata_path: str = "data/vaers_metadata.parquet",
-        embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
-        ollama_model: str = "llama3.2:3b",
+        index_path: str = str(FAISS_INDEX_PATH),
+        metadata_path: str = str(METADATA_PARQUET_PATH),
+        embedding_model: str = EMBEDDING_MODEL,
+        ollama_model: str = OLLAMA_RAG_MODEL,
         top_k: int = 5,
     ):
         self.index_path = Path(index_path)
@@ -27,7 +37,8 @@ class OllamaRAG:
         self.top_k = top_k
 
         logger.info(f"Loading embedding model: {embedding_model}")
-        self.embedding_model = SentenceTransformer(embedding_model, device="mps")
+        device = "mps" if torch.backends.mps.is_available() else "cpu"
+        self.embedding_model = SentenceTransformer(embedding_model, device=device)
 
         logger.info(f"Loading FAISS index from {self.index_path} ...")
         self.index = faiss.read_index(str(self.index_path))
@@ -144,12 +155,7 @@ Please provide:
 
 
 if __name__ == "__main__":
-    rag = OllamaRAG(
-        index_path="data/vaers_faiss.index",
-        metadata_path="data/vaers_metadata.parquet",
-        ollama_model="llama3.2:3b",
-        top_k=5,
-    )
+    rag = OllamaRAG(top_k=5)
 
     test_query = "Summarize myocarditis cases after COVID-19 mRNA vaccination."
     ans, retrieved = rag.ask(test_query)

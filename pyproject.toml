@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "adeguard"
+version = "0.1.0"
+description = "Hybrid knowledge-graph RAG for analyzing adverse drug events in FDA/CDC VAERS data"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]

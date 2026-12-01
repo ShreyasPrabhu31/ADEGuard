@@ -1,6 +1,14 @@
-from langchain_ollama import ChatOllama
+"""Guardrailed tool-calling agent (Ollama + LangChain) over FAISS and Neo4j.
+
+Usage:
+    python -m adeguard.agent.agent
+"""
+
 from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
-from tool_def import tool_search_narratives, tool_get_stats, tool_explore_context
+from langchain_ollama import ChatOllama
+
+from adeguard.agent.tools import tool_explore_context, tool_get_stats, tool_search_narratives
+from adeguard.config import OLLAMA_AGENT_MODEL
 
 # --- 🛑 THE GUARDRAIL PROMPT 🛑 ---
 SYSTEM_PROMPT = """
@@ -27,7 +35,7 @@ You are NOT a doctor. You do NOT diagnose. You do NOT establish causality.
 """
 
 # 1. Setup Model
-llm = ChatOllama(model="llama3.1", temperature=0)
+llm = ChatOllama(model=OLLAMA_AGENT_MODEL, temperature=0)
 
 # 2. Bind Tools
 tools = [tool_search_narratives, tool_get_stats, tool_explore_context]
@@ -76,7 +84,7 @@ def run_agent(user_query: str):
             # Append result
             messages.append(ToolMessage(content=str(tool_output), tool_call_id=tool_call["id"]))
 
-        # Second Turn: Final Synthesiss
+        # Second Turn: Final Synthesis
         print("📝 Synthesizing Final Answer...")
         final_response = llm_with_tools.invoke(messages)
         return final_response.content

@@ -1,5 +1,8 @@
-# Streamlit UI for VAERS RAG
-# Web interface for querying the system
+"""LEGACY: Streamlit UI for the Unsloth prototype.
+
+Run from this folder:  streamlit run ui_streamlit.py
+"""
+
 import streamlit as st
 from rag_core import VaersRAG
 

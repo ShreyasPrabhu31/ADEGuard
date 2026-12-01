@@ -1,16 +1,22 @@
+"""Check that Neo4j is reachable and print node counts per label.
+
+Usage:
+    python scripts/check_neo4j_connection.py
+"""
+
 from neo4j import GraphDatabase
 
-# --- SETTINGS ---
-URI = "neo4j://127.0.0.1:7687"
-# REPLACE 'your_password_here' with the actual password you set in Neo4j Desktop
-AUTH = ("neo4j", "nlp_project") 
+from adeguard.config import NEO4J_AUTH, NEO4J_URI
+
+URI = NEO4J_URI
+AUTH = NEO4J_AUTH
 
 def test_connection():
     try:
         # Attempt to connect
         driver = GraphDatabase.driver(URI, auth=AUTH)
         driver.verify_connectivity()
-        print("✅ SUCCESS! VS Code is connected to Neo4j.")
+        print("✅ SUCCESS! Connected to Neo4j.")
         
         # Check if your manually created nodes are there
         records, summary, keys = driver.execute_query(

@@ -1,19 +1,23 @@
+"""Standalone FAISS retriever over the VAERS index (no LLM)."""
+
 import faiss
 import numpy as np
 import pandas as pd
 from sentence_transformers import SentenceTransformer
 
+from adeguard.config import EMBEDDING_MODEL, FAISS_INDEX_PATH, METADATA_PKL_PATH
+
 
 class VaersFaissRetriever:
     def __init__(
         self,
-        index_path: str = "data/vaers_faiss.index",
-        meta_path: str = "data/vaers_metadata.pkl",
-        embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2",
+        index_path: str = str(FAISS_INDEX_PATH),
+        meta_path: str = str(METADATA_PKL_PATH),
+        embedding_model: str = EMBEDDING_MODEL,
         top_k: int = 10,
     ):
         # Load FAISS index
-        self.index = faiss.read_index(index_path)
+        self.index = faiss.read_index(str(index_path))
 
         # Load metadata (DataFrame with at least 'content' or similar)
         self.meta_df = pd.read_pickle(meta_path)

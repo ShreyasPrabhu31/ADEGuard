@@ -1,3 +1,9 @@
+"""LEGACY: early prototype using Unsloth + BioMistral-7B for generation.
+
+Superseded by `adeguard.rag` (Ollama). Requires `unsloth` (not in
+requirements.txt) and the artifacts produced by `legacy/unsloth_rag/build_index.py`.
+"""
+
 import faiss
 import numpy as np
 import pandas as pd
@@ -8,7 +14,7 @@ from unsloth import FastLanguageModel
 import torch
 
 # === Paths ===
-PROCESSED_DIR = Path(__file__).resolve().parents[1] / "processed"
+PROCESSED_DIR = Path(__file__).resolve().parent / "processed"
 
 META_PATH   = PROCESSED_DIR / "meta.csv"
 EMB_INDEX   = PROCESSED_DIR / "faiss_index.bin"

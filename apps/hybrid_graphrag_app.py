@@ -1,7 +1,14 @@
-import streamlit as st
-import pandas as pd
+"""ADEGuard Hybrid GraphRAG Explorer (Streamlit).
+
+Run from the repository root:
+    streamlit run apps/hybrid_graphrag_app.py
+"""
+
 import graphviz
-from rag_graph_hybrid import HybridRAG
+import pandas as pd
+import streamlit as st
+
+from adeguard.rag.hybrid_rag import HybridRAG
 
 # --- PAGE CONFIG ---
 st.set_page_config(

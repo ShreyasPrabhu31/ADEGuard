@@ -1,15 +1,25 @@
+"""Step 3 - Build the Neo4j knowledge graph.
+
+Graph schema:
+    (:Report {id, age, sex, text})-[:RECEIVED]->(:Vaccine {name})-[:MADE_BY]->(:Manufacturer {name})
+    (:Report)-[:HAS_SYMPTOM]->(:Symptom {name})
+
+Neo4j connection settings come from NEO4J_URI / NEO4J_USER / NEO4J_PASSWORD
+(see .env.example).
+
+Usage:
+    python scripts/build_knowledge_graph.py
+"""
+
+import os
+
 import pandas as pd
 from neo4j import GraphDatabase
 from tqdm import tqdm
-import os
 
-# --- PATHS ---
-# Make sure this points to your actual CSV file
-CSV_PATH = "/Users/madhumithagannavaram/Documents/VAERS_project/data/Sample_vaers_data.csv"
+from adeguard.config import NEO4J_AUTH, NEO4J_URI, SAMPLE_CSV_PATH
 
-# --- NEO4J CONFIG ---
-NEO4J_URI = "neo4j://127.0.0.1:7687"
-NEO4J_AUTH = ("neo4j", "nlp_project") # <--- ⚠️ UPDATE WITH YOUR PASSWORD
+CSV_PATH = str(SAMPLE_CSV_PATH)
 
 def build_graph():
     if not os.path.exists(CSV_PATH):

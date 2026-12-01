@@ -1,32 +1,43 @@
-"""
-Simple FAISS index builder for VAERS sample data.
+"""Step 2 - Build the FAISS vector index.
 
 Input:
-  data/Sample_vaers_data.csv
+  data/raw/Sample_vaers_data.csv
 
 Output:
-  data/vaers_faiss.index
-  data/vaers_metadata.parquet
+  data/index/vaers_faiss.index      (IndexFlatIP over L2-normalized MiniLM embeddings = cosine)
+  data/index/vaers_metadata.parquet (one row per vector, same order as the index)
+
+Usage:
+    python scripts/build_faiss_index.py
 """
 
-from pathlib import Path
 import logging
 
 import numpy as np
 import pandas as pd
 import faiss
 from tqdm.auto import tqdm
+import torch
 from sentence_transformers import SentenceTransformer
+
+from adeguard.config import (
+    EMBEDDING_MODEL,
+    FAISS_INDEX_PATH,
+    INDEX_DIR,
+    METADATA_PARQUET_PATH,
+    SAMPLE_CSV_PATH,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-DATA_PATH = Path("data/Sample_vaers_data.csv")  # adjust if needed
-OUT_DIR = Path("data")
-OUT_INDEX = OUT_DIR / "vaers_faiss.index"
-OUT_META = OUT_DIR / "vaers_metadata.parquet"
-EMBED_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+DATA_PATH = SAMPLE_CSV_PATH
+OUT_DIR = INDEX_DIR
+OUT_INDEX = FAISS_INDEX_PATH
+OUT_META = METADATA_PARQUET_PATH
+EMBED_MODEL = EMBEDDING_MODEL
+DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 
 
 def load_data() -> pd.DataFrame:
@@ -98,7 +109,7 @@ def main():
     logger.info(f"Number of documents to embed: {n_docs}")
 
     logger.info(f"Loading embedding model: {EMBED_MODEL}")
-    model = SentenceTransformer(EMBED_MODEL, device="mps")
+    model = SentenceTransformer(EMBED_MODEL, device=DEVICE)
     dim = model.get_sentence_embedding_dimension()
     logger.info(f"Embedding dimension: {dim}")
 

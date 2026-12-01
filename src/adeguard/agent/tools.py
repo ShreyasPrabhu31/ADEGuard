@@ -1,16 +1,25 @@
+"""Agent tools (keyword-routed Cypher) used by `adeguard.agent.agent`."""
+
 import faiss
-import numpy as np
-from sentence_transformers import SentenceTransformer
 from neo4j import GraphDatabase
+from sentence_transformers import SentenceTransformer
+
+from adeguard.agent.narrative_search import (
+    NARRATIVE_CYPHER,
+    load_vaers_ids,
+    order_by_rank,
+    search_vaers_ids,
+)
+from adeguard.config import EMBEDDING_MODEL, FAISS_INDEX_PATH, NEO4J_AUTH, NEO4J_URI
 
 # --- Setup Global Connections (Loaded Once) ---
 # (In production, you'd handle these with a proper config manager)
 try:
     print("Loading resources for Tools...")
-    embedder = SentenceTransformer("all-MiniLM-L6-v2")
-    # Load your existing index (even if it's the small 2025 one for now)
-    index = faiss.read_index("./data/vaers_faiss.index") 
-    driver = GraphDatabase.driver("neo4j://127.0.0.1:7687", auth=("neo4j", "nlp_project"))
+    embedder = SentenceTransformer(EMBEDDING_MODEL)
+    index = faiss.read_index(str(FAISS_INDEX_PATH))
+    vaers_ids = load_vaers_ids()  # FAISS row position -> VAERS_ID
+    driver = GraphDatabase.driver(NEO4J_URI, auth=NEO4J_AUTH)
 except Exception as e:
     print(f"⚠️ Warning: Could not load DBs. Tools will fail. {e}")
 
@@ -22,22 +31,16 @@ def tool_search_narratives(query: str) -> str:
     """
     print(f"   🛠️ TOOL CALLED: Vector Search for '{query}'")
     try:
-        q_vec = embedder.encode([query]).astype('float32')
-        D, I = index.search(q_vec, k=5)  # Get top 5
-        
-        # Fetch the actual text for these IDs from Neo4j (or your parquet map)
-        ids = [int(i) for i in I[0] if i > -1]
-        
+        ids = search_vaers_ids(embedder, index, vaers_ids, query, k=5)  # Get top 5
+
+        # Fetch report details and linked vaccines/symptoms from Neo4j
         with driver.session() as session:
-            # Assumes you have 'text' or 'symptoms_str' stored in Neo4j for quick retrieval
-            # If not, you might need to load your parquet file here to get the text
-            res = session.run("""
-                MATCH (r:Report) WHERE r.id IN $ids
-                RETURN r.id, r.age, r.sex, r.vax, r.syms
-            """, ids=ids)
+            res = session.run(NARRATIVE_CYPHER, ids=ids)
             records = [r.data() for r in res]
-            
-        return str(records)
+
+        if not records:
+            return "No records found."
+        return str(order_by_rank(records, ids))
     except Exception as e:
         return f"Error in vector search: {e}"
 
