@@ -1,9 +1,19 @@
-import pandas as pd
+"""Step 1 - Prepare VAERS data.
+
+Reads a merged VAERS CSV (VAERSDATA + VAERSVAX + VAERSSYMPTOMS joined on
+VAERS_ID), builds a `doc_text` field per report and writes a parquet file.
+
+Usage:
+    python scripts/prepare_data.py --input data/raw/Sample_vaers_data.csv
+"""
+
+import argparse
 from pathlib import Path
 
-DATA_PATH = Path("/Users/madhumithagannavaram/Documents/VAERS_project/data/covid_vaers_adeguard_25.csv")
-OUT_DIR = Path("processed")
-OUT_DIR.mkdir(exist_ok=True)
+import pandas as pd
+
+from adeguard.config import MERGED_PARQUET_PATH, SAMPLE_CSV_PATH
+
 
 def build_doc_text(row):
     return (
@@ -28,13 +38,19 @@ def build_doc_text(row):
     )
 
 def main():
-    df = pd.read_csv(DATA_PATH, low_memory=False)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--input", type=Path, default=SAMPLE_CSV_PATH, help="Merged VAERS CSV")
+    parser.add_argument("--output", type=Path, default=MERGED_PARQUET_PATH, help="Output parquet path")
+    args = parser.parse_args()
+
+    df = pd.read_csv(args.input, low_memory=False)
     print(f"Loaded {len(df):,} rows")
 
     df["doc_text"] = df.apply(build_doc_text, axis=1)
 
-    df.to_parquet(OUT_DIR / "vaers_merged.parquet", index=False)
-    print("Saved processed/vaers_merged.parquet")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(args.output, index=False)
+    print(f"Saved {args.output}")
 
 if __name__ == "__main__":
     main()

@@ -1,4 +1,8 @@
-import numpy as np
+"""LEGACY: builds `processed/meta.csv` + `processed/faiss_index.bin` for the Unsloth prototype.
+
+Reads data/processed/vaers_merged.parquet (from scripts/prepare_data.py).
+"""
+
 import pandas as pd
 from pathlib import Path
 
@@ -9,8 +13,9 @@ import faiss
 # -------- Paths --------
 BASE_DIR = Path(__file__).resolve().parent
 PROCESSED_DIR = BASE_DIR / "processed"
+PROCESSED_DIR.mkdir(exist_ok=True)
 
-PARQUET_PATH = PROCESSED_DIR / "vaers_merged.parquet"   # your parquet
+PARQUET_PATH = BASE_DIR.parents[1] / "data" / "processed" / "vaers_merged.parquet"
 META_PATH    = PROCESSED_DIR / "meta.csv"
 FAISS_PATH   = PROCESSED_DIR / "faiss_index.bin"
 

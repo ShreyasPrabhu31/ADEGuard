@@ -1,14 +1,18 @@
+"""ADEGuard vector-only RAG explorer (Streamlit).
+
+Run from the repository root:
+    streamlit run apps/vector_rag_app.py
+"""
+
+import pandas as pd
 import streamlit as st
-from rag_ollama import OllamaRAG
+
+from adeguard.rag.ollama_rag import OllamaRAG
+
 
 @st.cache_resource
 def load_rag():
-    return OllamaRAG(
-        index_path="data/vaers_faiss.index",
-        metadata_path="data/vaers_metadata.parquet",
-        ollama_model="llama3.2:3b",
-        top_k=5,
-    )
+    return OllamaRAG(top_k=5)
 
 def main():
     st.set_page_config(page_title="ADEGuard RAG – VAERS Explorer", layout="wide")
@@ -37,7 +41,6 @@ def main():
 
         st.subheader("Retrieved Reports")
         if docs:
-            import pandas as pd
             df = pd.DataFrame(docs)
             display_cols = [
                 c

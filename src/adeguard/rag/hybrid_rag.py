@@ -1,10 +1,21 @@
+"""Hybrid GraphRAG: FAISS vector search + Neo4j graph enrichment + Ollama generation."""
+
+import os
+import subprocess
+
 import faiss
 import pandas as pd
-import numpy as np
-from sentence_transformers import SentenceTransformer
 from neo4j import GraphDatabase
-import subprocess
-import os
+from sentence_transformers import SentenceTransformer
+
+from adeguard.config import (
+    EMBEDDING_MODEL,
+    FAISS_INDEX_PATH,
+    METADATA_PARQUET_PATH,
+    NEO4J_AUTH,
+    NEO4J_URI,
+    OLLAMA_RAG_MODEL,
+)
 
 # Set tokenizer parallelism to false to avoid warnings
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -12,10 +23,9 @@ os.environ["TOKENIZERS_PARALLELISM"] = "false"
 class HybridRAG:
     def __init__(self):
         # Paths
-        base_path = "/Users/madhumithagannavaram/Documents/VAERS_project/data"
-        self.index_path = f"{base_path}/vaers_faiss.index"
-        self.meta_path = f"{base_path}/vaers_metadata.parquet"
-        
+        self.index_path = str(FAISS_INDEX_PATH)
+        self.meta_path = str(METADATA_PARQUET_PATH)
+
         # 1. Load FAISS
         self.index = faiss.read_index(self.index_path)
         
@@ -23,11 +33,10 @@ class HybridRAG:
         self.meta_df = pd.read_parquet(self.meta_path)
         
         # 3. Load Model
-        self.model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+        self.model = SentenceTransformer(EMBEDDING_MODEL)
         
-        # 4. Connect to Neo4j
-        # ⚠️ UPDATE PASSWORD HERE
-        self.driver = GraphDatabase.driver("bolt://localhost:7687", auth=("neo4j", "nlp_project"))
+        # 4. Connect to Neo4j (settings from adeguard.config / .env)
+        self.driver = GraphDatabase.driver(NEO4J_URI, auth=NEO4J_AUTH)
         
     def get_graph_context(self, vaers_ids):
         if not vaers_ids: return {}
@@ -86,7 +95,7 @@ class HybridRAG:
         Provide a summary answering the query and highlighting graph patterns.
         """
         
-        res = subprocess.run(["ollama", "run", "llama3.2:3b", prompt], capture_output=True, text=True)
+        res = subprocess.run(["ollama", "run", OLLAMA_RAG_MODEL, prompt], capture_output=True, text=True)
         
         # RETURN EVERYTHING FOR THE UI
         return {
